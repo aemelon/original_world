@@ -102,35 +102,19 @@ h3{font-size:clamp(24px,2.1vw,34px);letter-spacing:.055em}
 .inlineLink .icon,.next .icon{transition:transform .25s}
 .inlineLink:hover .icon,.next:hover .icon{transform:translateX(5px)}
 #city{background:#edf7fa}
-.switch{display:flex;gap:34px;margin-bottom:30px;scroll-margin-top:24px}
-.switch button{padding:0 0 7px;border-bottom:2px solid transparent;font-size:16px;color:var(--muted)}
-.switch button[aria-pressed=true]{color:var(--blue);border-color:currentColor;font-weight:600}
-.mapGrid{display:grid;grid-template-columns:minmax(0,2.3fr) 1fr;gap:4%}
-.map{position:relative;aspect-ratio:800/510}
-.map>img,.crop{border-radius:12px;overflow:hidden}
-.map button{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;display:grid;place-items:center}
-.map button:before{content:"";background:#1464a1;border:3px solid #fff;width:11px;height:11px;box-shadow:0 2px 6px #2a4e7940;border-radius:50%}
-.map button span{position:absolute;bottom:calc(50% + 12px);width:max-content;white-space:nowrap;font-size:13px;line-height:1.6;letter-spacing:.05em;padding:1px 10px;color:var(--ink);background:#fffffff5;box-shadow:0 2px 7px #37679821;border-radius:5px}
-.map button:is(:hover,[aria-pressed=true]) span,.map button:is(:hover,[aria-pressed=true]):before{background:#0d5389;color:white}
-.map button[aria-pressed=true]:before{outline:5px solid #11629755}
 figcaption{font-size:12px;color:var(--muted);margin-top:11px}
-#detail{display:flex;flex-direction:column;align-items:stretch}
-.crop img{height:clamp(130px,14vw,210px);object-position:70% 62%}
-.info{margin-block:24px}
-.info small,.towns small{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--blue);letter-spacing:.1em}
-.info h3,.towns h3{margin:6px 0 11px}
-.info p,.towns p,.rail p,.sub{color:var(--muted);font-size:15px}
+.towns small{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--blue);letter-spacing:.1em}
+.towns h3{margin:6px 0 11px}
+.towns p,.rail p,.sub{color:var(--muted);font-size:15px}
 .step{gap:12px;margin-top:auto;padding-top:12px}
 .step span,.step a{margin-right:auto;color:var(--blue)}
 .step span{font-family:Georgia,serif;letter-spacing:.1em}
 .step a{gap:6px;font-size:14px}
-.step a .icon,.full a .icon,.ties .icon,.links a .icon,.railQuery a .icon{font-size:.85em}
+.step a .icon,.full a .icon,.ties .icon,.links a .icon{font-size:.85em}
 .towns{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 6%;margin-top:30px}
 .towns article{border-top:1px solid #bdd8e7;padding-top:24px}
-.railQuery,.query{display:flex;align-items:center;gap:13px}
-.railQuery{border-bottom:1px solid #bfd6e3;padding:15px 0;color:var(--blue)}
-.railQuery a{margin-left:auto;font-size:14px}
-.railQuery input,.query input{flex:1;color:var(--ink)}
+.query{display:flex;align-items:center;gap:13px}
+.query input{flex:1;color:var(--ink)}
 .rail{padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:46px}
 .rail li{display:flex;gap:18px;align-items:flex-start;border-bottom:1px solid #cbdfe9;padding:20px 0;font-size:15px}
 .lineNo{background:var(--blue);color:white;padding:1px 0;border-radius:5px;flex:0 0 62px;text-align:center;font-size:14px}
@@ -226,7 +210,6 @@ details[open] summary span{display:none}
   .heroText{left:8.2%}
   .wrap{width:89%}
   .book{gap:4%}
-  .mapGrid{grid-template-columns:minmax(0,2.1fr) 1fr}
   .timeline{grid-template-columns:42% 1fr;gap:4%}
   #years button{padding-left:18px}
   .full{padding-block:4%}
@@ -252,13 +235,7 @@ details[open] summary span{display:none}
   #number{margin-left:5px}
   .indexList button{font-size:17px;gap:9px}
   .book{grid-template-columns:28% 1fr}
-  .mapGrid{grid-template-columns:1fr}
-  #detail{display:grid;grid-template-columns:27% 1fr;column-gap:5%;margin-top:28px}
-  .crop{grid-row:1/3}
-  .crop img{height:100%}
-  .info{margin:0}
   .step{gap:10px}
-  .mapGrid{gap:0}
   .towns{grid-template-columns:1fr 1fr}
   .rail{grid-template-columns:1fr}
   #portraits{grid-template-columns:1fr 1fr;gap:22px}
@@ -323,18 +300,7 @@ details[open] summary span{display:none}
   #preview p{font-size:14px;margin:16px 0 21px}
   #preview:before{background:linear-gradient(0deg,#041d42eb 0%,#05275599 52%,transparent 90%)}
   #preview h3{font-size:26px}
-  .switch{gap:23px;margin-bottom:20px}
-  .switch button{font-size:14px}
-  .map button span{font-size:11px;letter-spacing:0;bottom:calc(50% + 8px);padding:1px 5px;line-height:1.45}
-  .map button:before{width:8px;height:8px;border-width:2px}
-  .map button[aria-pressed=true]:before{outline-width:3px}
-  .crop{display:none}
-  #detail{display:block;margin-top:20px}
   figcaption{font-size:11px}
-  .info{margin:0 0 8px}
-  .railQuery{gap:7px;font-size:14px}
-  .railQuery input{font-size:13px}
-  .railQuery a,.railQuery a .icon{font-size:12px}
   .rail li{gap:12px}
   .rail .lineNo{font-size:13px;flex-basis:54px}
   .towns{grid-template-columns:1fr;gap:22px}

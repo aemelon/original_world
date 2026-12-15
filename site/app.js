@@ -10,7 +10,7 @@ const headings = ['home','world','city','people','history']
 const reader = $('#reader'), finder = $('#finder'), paper = $('#paper')
 const scenes = ['西区沿海','虹滨高中','月见丘']
 const source = 'https://lxtasdqmcxqewjiknmco.supabase.co/functions/v1/hongbin-atlas'
-let world, people, story = 0, spot = 3, mode = 0, scene = 0, year = 0
+let world, people, story = 0, atlas, scene = 0, year = 0
 let previousHash = null, searchIndex = [], routeKey = '', readerDepth = 0, returning = false
 const pressed = (sel, i) => all(sel).forEach((b,k)=>b.setAttribute('aria-pressed', String(i===k)))
 
@@ -70,19 +70,6 @@ function showStory(i){
   pressed('#stories button',i)
   $('#preview').innerHTML=`<img src="${asset(s.img)}" alt=""><div><h3>${s.title}</h3><p>${s.lead}</p><a class="inlineLink" href="#read/${s.id}">阅读本篇 ${icon('arrow')}</a></div>`
 }
-function displayMap(){
-  $('#tour').innerHTML=`<div class="mapGrid"><figure><div class="map"><img src="assets/map.svg" alt="虹川穿过城市流入大海的导览示意图">${world.places.map(([name,x,y],i)=>`<button data-point="${i}" aria-label="${name}" style="left:${x}%;top:${y}%"><span>${name}</span></button>`).join('')}</div><figcaption>虹滨市导览示意图　·　地点相对位置为示意</figcaption></figure><aside id="detail" aria-live="polite"></aside></div>`
-  $('.map').onclick=e=>{const p=e.target.closest('button');if(p)chooseSpot(+p.dataset.point)}
-  chooseSpot(spot)
-}
-function chooseSpot(i){
-  const list = world.places
-  spot=(i+list.length)%list.length
-  pressed('.map button',spot)
-  const [name,,,desc,text,img]=list[spot]
-  $('#detail').innerHTML=`<div class="crop"><img src="${asset(img)}" alt=""></div><div class="info"><small>${icon('pin')}${desc}</small><h3>${name}</h3><p>${text}</p></div><div class="step"><span>${pad(spot+1)} / ${pad(list.length)}</span><button class="round" aria-label="上个地点">${icon('arrow','reverse')}</button><button class="round" aria-label="下个地点">${icon('arrow')}</button></div>`
-  all('#detail button').forEach((b,k)=>{b.onclick=()=>{chooseSpot(k?spot+1:spot-1);all('#detail button')[k].focus({preventScroll:true})}})
-}
 function townList(){
   return '<div class="towns">'+world.towns.map(([name,tag,text])=>`<article><small>${icon('pin')}${tag}</small><h3>${name}</h3><p>${text}</p></article>`).join('')+'</div>'
 }
@@ -94,20 +81,6 @@ function lines(filter=''){
   })
   return found.length?'<ul class="rail">'+found.join('')+'</ul>':'<p class="empty">没有匹配的线路。试试「春日桥」或「机场」。</p>'
 }
-function changeMode(i,filter=''){
-  mode=i
-  pressed('#modes button',mode)
-  if(mode===0) displayMap()
-  else if(mode===1) $('#tour').innerHTML='<p class="sub">从虹滨出发，搭一两个小时的火车就能抵达。</p>'+townList()
-  else {
-    $('#tour').innerHTML=`<div class="railQuery">${icon('magnify')}<input type="search" id="lineQuery" placeholder="输入站名、线路编号或目的地" aria-label="查询地铁线路"><a href="#read/transport">出行指南 ${icon('east')}</a></div><div id="railList" aria-live="polite"></div>`
-    const q=$('#lineQuery')
-    q.oninput=()=>{$('#railList').innerHTML=lines(q.value)}
-    q.value=filter
-    q.oninput()
-  }
-}
-all('#modes button').forEach((b,i)=>{b.onclick=()=>changeMode(i)})
 function portraits(){
   $('#portraits').innerHTML=people.map(p=>`<a href="#person/${p.id}" class="portrait ${p.id}"><div><img src="${asset(p.id)}" loading="lazy" alt="${p.name}立绘"></div><span class="identity"><small>${p.kana}</small><strong>${p.name}</strong><span>${p.house}　/　${p.level}</span>${icon('east')}</span></a>`).join('')
 }
@@ -133,6 +106,7 @@ function article(s){
   const next=world.stories[(world.stories.indexOf(s)+1)%world.stories.length]
   const extra={towns:()=>townList(),lines:()=>lines(),history:()=>world.history.slice(3,7).map(([d,t,p])=>block([d+'　'+t,p])).join('')}
   return `<article class="article"><div class="cover"><img src="${asset(s.img)}" alt=""><h2>${s.title}</h2></div><div class="prose"><p class="intro">${s.lead}</p>${s.blocks.map(block).join('')}
+    ${s.extra==='lines'?'<a class="go-rail" href="#metro">打开地铁线路图与换乘查询 ↗</a>':''}
     ${s.extra?extra[s.extra]():''}
     ${s.hidden?`<details class="spoiler"><summary>墙外的真相<span>展开含剧透的记录</span></summary>${s.hidden.map(block).join('')}</details>`:''}
     <a class="next" href="#read/${next.id}">下一篇　${next.category} ${icon('arrow')}</a></div></article>`
@@ -186,7 +160,9 @@ function route(event){
   routeKey=''
   readerDepth=0
   previousHash=hash
-  if(!returning && headings.includes(type))$('#'+type).scrollIntoView({block:'start'})
+  if(['city','metro','towns'].includes(type)){
+    if(!returning)atlas.open(hash)
+  }else if(!returning && headings.includes(type))$('#'+type).scrollIntoView({block:'start'})
   returning=false
 }
 addEventListener('hashchange',route)
@@ -202,12 +178,9 @@ function buildIndex(){
   searchIndex=[]
   people.forEach(p=>add(p.name,'角色档案',[p.romaji,p.kana,p.house,p.subjects,p.level,p.magic,p.height,p.intro,...p.chapters.flatMap(c=>[c.title,c.text]),...p.ties.flatMap(t=>[t.name,t.text])].join(' '),()=>location.hash='person/'+p.id))
   world.stories.forEach(s=>add(s.category,'世界设定',[s.title,s.lead,...s.blocks.flat(),...(s.hidden||[]).flat().filter((_,i)=>i%2===0)].join(' '),()=>location.hash='read/'+s.id))
-  world.places.forEach(([n,,,tag,text],i)=>add(n,'市内地图',tag+' '+text,()=>{spot=i;changeMode(0);jumpTour()}))
-  world.towns.forEach(([n,tag,text],i)=>add(n,'周围城市',tag+' '+text,()=>{changeMode(1);all('.towns article')[i].scrollIntoView({block:'center'})}))
-  world.lines.forEach(([path,note],i)=>add((i+1)+'号线','地铁线路',path+' '+note,()=>{changeMode(2,String(i+1));jumpTour()}))
+  atlas.index(add)
   world.history.forEach(([date,title,text],i)=>add(title,'虹滨往事',date+' '+text,()=>{moment(i);$('#moment').scrollIntoView({block:'center'})}))
 }
-function jumpTour(){$('#modes').scrollIntoView({block:'start'})}
 function showResults(){
   const q=$('#query').value.trim().toLowerCase()
   const matches=searchIndex.map((r,i)=>({...r,i,pos:r.detail.toLowerCase().indexOf(q),rank:r.title.toLowerCase()===q?0:r.title.toLowerCase().includes(q)?1:r.cat.includes(q)?2:3})).filter(r=>r.rank<3||r.pos>=0).sort((a,b)=>a.rank-b.rank)
@@ -238,7 +211,7 @@ $('#search').onclick=()=>{
 }
 addEventListener('keydown',e=>{
   if(e.key==='Escape')menu(false)
-  if(e.key==='/'&&!reader.open&&!finder.open&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT'){e.preventDefault();$('#search').click()}
+  if(e.key==='/'&&!reader.open&&!finder.open&&!e.ctrlKey&&!e.metaKey&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)&&!document.body.classList.contains('atlas-expanded')){e.preventDefault();$('#search').click()}
 })
 async function fetchJSON(url,timeout){
   const r=await fetch(url,{signal:AbortSignal.timeout(timeout),credentials:'omit'})
@@ -260,7 +233,8 @@ async function init(){
       bundle=checked({world,people})
     }
     world=bundle.world; people=bundle.people
-    storyList();changeMode(mode);portraits();timeline();buildIndex()
+    atlas=window.NijiAtlas(world,townList,hash=>{previousHash=hash})
+    storyList();portraits();timeline();buildIndex()
     $('#content').hidden=false
     $('#status').hidden=true
     if(finder.open)showResults()

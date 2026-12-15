@@ -10,3 +10,6 @@
 !.github/workflows/
 !.github/workflows/pages.yml
 !README.md
+!tools/
+!tools/city.py
+!tools/check-atlas.cjs

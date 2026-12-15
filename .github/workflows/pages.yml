@@ -2,7 +2,7 @@ name: Publish Nijihama
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'tools/check-atlas.cjs', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,8 @@ jobs:
         run: |
           node --check site/app.js
           node --check site/sea.js
+          for file in site/atlas/*.js; do node --check "$file"; done
+          node tools/check-atlas.cjs
           node - <<'NODE'
           const fs = require('node:fs')
           const world = require('./site/world.json')
