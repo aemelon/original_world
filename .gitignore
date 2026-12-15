@@ -1,0 +1,12 @@
+*
+!.gitignore
+!site/
+!site/**
+!supabase/
+!supabase/functions/
+!supabase/functions/hongbin-atlas/
+!supabase/functions/hongbin-atlas/index.ts
+!.github/
+!.github/workflows/
+!.github/workflows/pages.yml
+!README.md

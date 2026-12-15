@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>虹滨市 · Hikari 原创世界观</title>
+  <meta name="description" content="欢迎来到虹滨市，海风、魔法与电车交会的地方。认识虹滨高中的四位学生，沿虹川走访街区，翻开一座海滨城市未曾公开的记录。">
+  <meta name="theme-color" content="#105c96">
+  <meta property="og:title" content="虹滨市 · Hikari 原创世界观">
+  <meta property="og:image" content="https://aemelon.github.io/original_world/assets/coast.webp">
+  <link rel="canonical" href="https://aemelon.github.io/original_world/">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/coast.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="sea.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 0C13.2 9.4 14.6 10.8 24 12Q13.5 12.8 12 24C10.8 14.6 9.4 13.2 0 12Q10.8 11.2 12 0" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
+    <symbol id="east" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.3" cy="10.3" r="7.5"/><path d="m16 16 6 6"/></symbol>
+    <symbol id="openbook" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="brand" viewBox="0 0 56 52"><g stroke-width="2" stroke-linecap="round"><path d="M3 34C12 30 17 23 29 27S44 33 53 23M7 39C17 32 22 31 30 34S41 38 48 33M15 43Q22 39 30 42T41 42M8 26A20 20 0 0 1 32 6M43 12Q48 17 48 22"/><path stroke="none" fill="currentColor" d="M32 5Q33 17 42 18Q33 19 32 30Q31 19 22 18Q31 17 32 5M21 9Q21.5 14 25 14Q21.5 15 21 19Q20.5 15 17 14Q20.5 14 21 9"/></g></symbol>
+  </svg>
+  <a href="#world" class="skip">跳到世界设定</a>
+  <header id="header">
+    <a class="brand" href="#home" aria-label="Hikari 虹滨市首页"><svg class="icon"><use href="#brand"/></svg>Hikari</a>
+    <nav aria-label="主导航" id="nav">
+      <a href="#home" aria-current="page">首页</a><a href="#world">世界设定</a><a href="#city">城市漫游</a><a href="#people">角色档案</a><a href="#history">虹滨往事</a>
+    </nav>
+    <div class="actions">
+      <button id="sound" aria-label="海浪声" aria-pressed="false" title="开启海浪声"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="audioName">海浪声</span></button>
+      <button id="search" aria-label="搜索全站" title="搜索全站 ( / )"><svg class="icon"><use href="#magnify"/></svg></button>
+      <button id="menu" aria-label="展开导航" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+    </div>
+  </header>
+  <main>
+    <section id="home" class="hero" aria-label="虹滨市风景">
+      <div class="scenes">
+        <img class="current" src="assets/coast.webp" alt="盛夏的西区沿海，蓝白列车驶过开满绣球花的高架桥" fetchpriority="high">
+        <img src="assets/ginkgo.webp" alt="夕阳穿过虹滨高中金黄的老银杏" fetchpriority="low">
+        <img src="assets/moon.webp" alt="月见丘上俯瞰港湾，月光映出天空的裂隙" fetchpriority="low">
+      </div>
+      <div class="heroText">
+        <div class="reading"><svg class="icon"><use href="#spark"/></svg><i></i>にじはまし</div>
+        <h1>虹滨市</h1>
+        <p>电车沿着海岸驶过，魔法是这里的日常。<br>而在无人注视的地方，墙正悄然开裂。</p>
+        <a class="begin" href="#world">探索虹滨<svg class="icon"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="heroFoot">
+        <div class="sceneNav">
+          <button class="round" id="prevScene" aria-label="上一幅风景"><svg class="icon reverse"><use href="#arrow"/></svg></button>
+          <button class="round" id="nextScene" aria-label="下一幅风景"><svg class="icon"><use href="#arrow"/></svg></button>
+          <span id="number">01</span><div class="meter"><i></i></div><span>03</span>
+        </div>
+        <a class="scroll" href="#world" aria-label="向下阅读世界设定"><span>向下滚动</span><i></i></a>
+        <div class="location" aria-live="polite"><svg class="icon"><use href="#pin"/></svg><span id="place">西区沿海</span><span class="coords">35° N &nbsp; 139° E</span></div>
+      </div>
+    </section>
+    <div id="status" role="status">正在翻开虹滨的记录…</div>
+    <div id="content" hidden>
+      <section id="world" class="chapter wrap">
+        <div class="heading"><h2>世界设定</h2><p>从一阵海风，到各国共同守护的秘密。</p></div>
+        <div class="book">
+          <div class="indexList" id="stories" aria-label="选择设定篇章"></div>
+          <article id="preview" aria-live="polite"></article>
+        </div>
+      </section>
+      <section id="city" class="chapter">
+        <div class="wrap">
+          <div class="heading"><h2>城市漫游</h2><p>循着虹川走到海边，看看下一班车能去哪里。</p></div>
+          <div class="switch" id="modes" aria-label="城市导览模式"><button aria-pressed="true">市内地图</button><button aria-pressed="false">周围城市</button><button aria-pressed="false">地铁线路</button></div>
+          <div id="tour"></div>
+        </div>
+      </section>
+      <section class="chapter wrap" id="people">
+        <div class="heading"><h2>角色档案</h2><p>在虹滨高中，她们有各自擅长的魔法，也有解不开的题。</p></div>
+        <div id="portraits"></div>
+      </section>
+      <section id="history" class="chapter">
+        <div class="wrap">
+          <div class="heading"><h2>虹滨往事</h2><p>从河口的渔村，到今天的八十万人。</p></div>
+          <div class="timeline"><div id="years"></div><article id="moment" aria-live="polite"></article></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer><div class="wrap">
+    <div><a class="brand" href="#home"><svg class="icon"><use href="#brand"/></svg>Hikari</a><p>虹滨市　原创世界观</p></div>
+    <div class="links"><strong>友情链接</strong><a href="https://aemelon.github.io/" target="_blank" rel="noopener">aemelon 个人站 <svg class="icon"><use href="#east"/></svg></a><a href="https://aemelon.github.io/remrc/" rel="noopener" target="_blank">Re: 幻律杯 <svg class="icon"><use href="#east"/></svg></a></div>
+    <button id="credits">关于本站</button><a href="#home" class="round" aria-label="回到顶部"><svg class="icon up"><use href="#arrow"/></svg></a>
+  </div></footer>
+  <dialog id="reader" aria-label="档案阅读"><div class="dialogTop"><span id="readerLabel"></span><button class="round dismiss" aria-label="关闭档案"><svg class="icon"><use href="#close"/></svg></button></div><div id="paper"></div></dialog>
+  <dialog id="finder" aria-label="全站搜索">
+    <div class="query"><svg class="icon"><use href="#magnify"/></svg><input type="search" autocomplete="off" placeholder="搜索角色、地点、线路或设定" aria-label="搜索内容" id="query"><button class="round dismiss" aria-label="关闭搜索"><svg class="icon"><use href="#close"/></svg></button></div>
+    <div id="results" aria-live="polite"></div>
+  </dialog>
+  <noscript>请开启 JavaScript 以浏览虹滨市的档案、地图和人物介绍。</noscript>
+</body>
+</html>
