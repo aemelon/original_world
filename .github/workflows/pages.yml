@@ -18,7 +18,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the public atlas
         run: |
           node --check site/app.js
@@ -31,10 +31,10 @@ jobs:
           for (const name of [...people.map(p => p.id), ...world.stories.map(s => s.img)]) fs.accessSync('site/assets/' + name + '.webp')
           for (const asset of ['map.svg','mark.svg','serif.woff2']) fs.accessSync('site/assets/' + asset)
           NODE
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - name: Publish
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -11,7 +11,7 @@ const reader = $('#reader'), finder = $('#finder'), paper = $('#paper')
 const scenes = ['西区沿海','虹滨高中','月见丘']
 const source = 'https://lxtasdqmcxqewjiknmco.supabase.co/functions/v1/hongbin-atlas'
 let world, people, story = 0, spot = 3, mode = 0, scene = 0, year = 0
-let previousHash = '', searchIndex = [], routeKey = '', readerDepth = 0
+let previousHash = null, searchIndex = [], routeKey = '', readerDepth = 0, returning = false
 const pressed = (sel, i) => all(sel).forEach((b,k)=>b.setAttribute('aria-pressed', String(i===k)))
 
 function changeScene(dir) {
@@ -159,11 +159,12 @@ function openReader(label,kind,html){
 function closeReader(){
   reader.close()
   if(routeKey){
-    if(readerDepth>0 && previousHash){
+    if(readerDepth>0 && previousHash!==null){
+      returning=true
       history.go(-readerDepth)
       return
     }
-    history.replaceState(null,'',location.pathname+location.search+previousHash)
+    history.replaceState(null,'',location.pathname+location.search+(previousHash||''))
     routeKey=''
     readerDepth=0
   }
@@ -185,7 +186,8 @@ function route(event){
   routeKey=''
   readerDepth=0
   previousHash=hash
-  if(headings.includes(type))$('#'+type).scrollIntoView({block:'start'})
+  if(!returning && headings.includes(type))$('#'+type).scrollIntoView({block:'start'})
+  returning=false
 }
 addEventListener('hashchange',route)
 $('#credits').onclick=()=>openReader('关于本站','about',`<div class="prose"><h2>虹滨市</h2><p>本篇以 Hikari 的「虹滨市」七篇设定及四份角色档案为基础，整理这座虚构海滨城市的日常与历史。</p><p>风景与角色立绘由 AI 辅助绘制。原设未明确的服饰、配色和地点方位采用插画演绎。地图仅供故事导览。</p><p>原作设定　Hikari<br>网站制作　aemelon</p></div>`)
