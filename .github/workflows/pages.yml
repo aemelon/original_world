@@ -27,7 +27,7 @@ jobs:
           const fs = require('node:fs')
           const world = require('./site/world.json')
           const people = require('./site/people.json')
-          if (people.length !== 4 || world.stories.length !== 7 || world.lines.length !== 20 || world.places.length !== 9) throw Error('Incomplete atlas')
+          if (people.length !== 8 || world.stories.length !== 7 || world.lines.length !== 20 || world.places.length !== 9) throw Error('Incomplete atlas')
           for (const name of [...people.map(p => p.id), ...world.stories.map(s => s.img)]) fs.accessSync('site/assets/' + name + '.webp')
           for (const asset of ['map.svg','mark.svg','serif.woff2']) fs.accessSync('site/assets/' + asset)
           NODE

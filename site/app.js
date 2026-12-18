@@ -5,6 +5,7 @@ const all = s => [...document.querySelectorAll(s)]
 const icon = (name, cls = '') => `<svg aria-hidden="true" class="icon ${cls}"><use href="#${name}"/></svg>`
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]))
 const pad = n => String(n).padStart(2, '0')
+const cast = window.NijiCast
 const asset = name => 'assets/' + name + '.webp'
 const headings = ['home','world','city','people','history']
 const reader = $('#reader'), finder = $('#finder'), paper = $('#paper')
@@ -82,7 +83,7 @@ function lines(filter=''){
   return found.length?'<ul class="rail">'+found.join('')+'</ul>':'<p class="empty">没有匹配的线路。试试「春日桥」或「机场」。</p>'
 }
 function portraits(){
-  $('#portraits').innerHTML=people.map(p=>`<a href="#person/${p.id}" class="portrait ${p.id}"><div><img src="${asset(p.id)}" loading="lazy" alt="${p.name}立绘"></div><span class="identity"><small>${p.kana}</small><strong>${p.name}</strong><span>${p.house}　/　${p.level}</span>${icon('east')}</span></a>`).join('')
+  $('#portraits').innerHTML=people.map(p=>`<a href="#person/${p.id}" class="portrait ${p.id}"><div><img src="${cast.src(p.id)}" loading="lazy" alt="${p.name}立绘"></div><span class="identity"><small>${p.kana}</small><strong>${p.name}</strong><span>${p.house}${p.level?'　/　'+p.level:''}</span>${icon('east')}</span></a>`).join('')
 }
 function timeline(){
   $('#years').innerHTML=world.history.map(([date,title],i)=>`<button data-year="${i}"><span>${date}</span>${title}</button>`).join('')
@@ -113,10 +114,11 @@ function article(s){
 }
 function character(p){
   const next=people[(people.indexOf(p)+1)%people.length]
-  return `<article class="character ${p.id}"><figure class="full"><img src="${asset(p.id)}" alt="${p.name}全身立绘"><a href="${asset(p.id)}" target="_blank" rel="noopener">查看原尺寸 ${icon('east')}</a></figure>
+  return `<article class="character ${p.id}"><figure class="full"><img src="${cast.src(p.id)}" alt="${p.name}全身立绘"><a href="${cast.src(p.id)}" target="_blank" rel="noopener">查看原尺寸 ${icon('east')}</a></figure>
     <div class="bio prose"><small>${p.kana}　 /　 ${p.romaji}</small><h2>${p.name}</h2>
     <div class="facts"><span>${p.house}</span><span>高二至高三</span><span>${p.height} cm</span></div>
-    <p class="intro">${p.intro}</p><dl><dt>魔法</dt><dd>${p.magic}　<b>${p.level}</b></dd><dt>选科</dt><dd>${p.subjects}</dd></dl>
+    <p class="intro">${p.intro}</p><dl><dt>魔法</dt><dd>${p.magic}　<b>${p.level||'等级未注明'}</b></dd><dt>选科</dt><dd>${p.subjects}</dd></dl>
+    ${cast.profile(p)}
     ${p.chapters.map(c=>block([c.title,c.text])).join('')}<section class="ties"><h3>相识的人</h3>
     ${p.ties.map(t=>{const link=people.find(o=>o.name===t.name);return `<div>${link?`<a href="#person/${link.id}">${t.name} ${icon('east')}</a>`:`<b>${t.name}</b>`}<p>${t.text}</p></div>`}).join('')}</section>
     <a class="next" href="#person/${next.id}">下一位　${next.name} ${icon('arrow')}</a></div></article>`
@@ -166,7 +168,7 @@ function route(event){
   returning=false
 }
 addEventListener('hashchange',route)
-$('#credits').onclick=()=>openReader('关于本站','about',`<div class="prose"><h2>虹滨市</h2><p>本篇以 Hikari 的「虹滨市」七篇设定及四份角色档案为基础，整理这座虚构海滨城市的日常与历史。</p><p>风景与角色立绘由 AI 辅助绘制。原设未明确的服饰、配色和地点方位采用插画演绎。地图仅供故事导览。</p><p>原作设定　Hikari<br>网站制作　aemelon</p></div>`)
+$('#credits').onclick=()=>openReader('关于本站','about',`<div class="prose"><h2>虹滨市</h2><p>本篇以 Hikari 的「虹滨市」七篇设定及八份角色档案为基础，整理这座虚构海滨城市的日常与历史。</p><p>风景与角色立绘由 AI 辅助绘制。原设未明确的服饰、配色和地点方位采用插画演绎。地图仅供故事导览。人物地图中标有“导览取景”的地点根据兴趣和经历选取，楼宇位置为示意。</p><p>原作设定　Hikari<br>网站制作　aemelon</p></div>`)
 for(const d of [reader,finder]){
   const close=()=>d===reader?closeReader():finder.close()
   d.querySelector('.dismiss').onclick=close
@@ -184,7 +186,7 @@ function buildIndex(){
 function showResults(){
   const q=$('#query').value.trim().toLowerCase()
   const matches=searchIndex.map((r,i)=>({...r,i,pos:r.detail.toLowerCase().indexOf(q),rank:r.title.toLowerCase()===q?0:r.title.toLowerCase().includes(q)?1:r.cat.includes(q)?2:3})).filter(r=>r.rank<3||r.pos>=0).sort((a,b)=>a.rank-b.rank)
-  const count=q?matches.length:Math.min(matches.length,7)
+  const count=q?matches.length:Math.min(matches.length,people?.length||8)
   $('#results').innerHTML=!searchIndex.length?'<p>正在读取档案…</p>':!count?'<p>没有找到相关记录。可以试试「银杏」或「瞬移」。</p>':`<p>${q?count+' 条结果':'推荐阅读'}</p>`+matches.slice(0,count).map(r=>{
     const start=Math.max(0,r.pos-9)
     return `<button data-result="${r.i}"><span>${r.title}<small>${r.cat}</small></span><em>${start?'…':''}${r.detail.slice(start,start+50)}</em></button>`
@@ -219,7 +221,7 @@ async function fetchJSON(url,timeout){
   return r.json()
 }
 function checked(data){
-  if(data?.world?.stories?.length!==7||data.people?.length!==4||data.world.lines?.length!==20)throw Error('档案不完整')
+  if(data?.world?.stories?.length!==7||data.people?.length!==8||!data.people.every(p=>p.spots?.length)||data.world.lines?.length!==20)throw Error('档案不完整')
   // Escape external text once, before rendering the curated data templates.
   return JSON.parse(JSON.stringify(data),(key,val)=>typeof val==='string'?esc(val):val)
 }
@@ -229,11 +231,11 @@ async function init(){
     let bundle
     try{bundle=checked(await fetchJSON(source,2300))}
     catch{
-      const [world,people]=await Promise.all(['world.json','people.json'].map(url=>fetchJSON(url,8000)))
+      const [world,people]=await Promise.all(['world.json','people.json?v=cast2'].map(url=>fetchJSON(url,8000)))
       bundle=checked({world,people})
     }
     world=bundle.world; people=bundle.people
-    atlas=window.NijiAtlas(world,townList,hash=>{previousHash=hash})
+    atlas=window.NijiAtlas(world,people,townList,hash=>{previousHash=hash})
     storyList();portraits();timeline();buildIndex()
     $('#content').hidden=false
     $('#status').hidden=true

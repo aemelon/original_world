@@ -19,6 +19,7 @@
     close:'M6 6l12 12M18 6 6 18',
     layers:'M2 8l10-5 10 5-10 5ZM3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5',
     metro:'M6 16h12q2 0 2-3V6q0-4-8-4T4 6v7q0 3 2 3ZM4 10h16M6 6h12M8 13h1m6 0h1M9 16l-5 6m11-6 5 6M6 20h12',
+    cast:'M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 3a4 4 0 0 1 0 8m1 3a6 6 0 0 1 4 5v2',
     route:'M5 7a2 2 0 1 0 0-4 2 2 0 1 0 0 4Zm14 14a2 2 0 1 0 0-4 2 2 0 1 0 0 4ZM7 5h10a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h10',
     pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
     link:'M10 7h7v7M17 7 6 18'
@@ -29,10 +30,12 @@
   const linked=id=>`<button class="line-button" data-line="${id}" aria-label="${id}号线">${chip(id)}${id}号线${id===20?' · 规划':''}</button>`
   const limited=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 
-  window.NijiAtlas=(world,townList,notify)=>{
+  window.NijiAtlas=(world,people,townList,notify)=>{
     const landmarks=art.destinations(world)
     const facilities=window.NijiPOI.index(landmarks.length,running,stations)
     const places=[...landmarks,...facilities]
+    const cast=window.NijiCast.create(people,places)
+    let member=null,visit=-1
     const placeHash=p=>p.facility?'#city/poi/'+(p.id-landmarks.length+1):'#city/place/'+encodeURIComponent(p.name)
     const panel=document.querySelector('#atlas')
     const $=q=>panel.querySelector(q)
@@ -42,7 +45,7 @@
       <div class="a-frame">
         <div class="canvas-side">
           <div class="a-canvas" tabindex="0" role="region" aria-label="虹滨市地图。方向键平移，加减键缩放，数字零复位">
-            <svg class="plate" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1020" width="1600" height="1020" font-family="Noto Sans SC, Microsoft YaHei, sans-serif"><image width="1600" height="1020" href="${url}"/><g class="ink"></g></svg>
+            <svg class="plate" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1020" width="1600" height="1020" font-family="Noto Sans SC, Microsoft YaHei, sans-serif"><image width="1600" height="1020" href="${url}"/><g class="ink"></g><g class="cast-ink"></g></svg>
           </div>
           <div class="a-controls">
             <button data-do="rail" aria-pressed="false">${ic('layers')}地铁叠图</button>
@@ -54,6 +57,7 @@
         <aside class="a-info" aria-label="地图索引">
           <nav class="a-tabs" aria-label="地图工具">
             <button data-tab="explore">${ic('pin')}地点</button>
+            <button data-tab="cast">${ic('cast')}人物</button>
             <button data-tab="lines">${ic('metro')}线路</button>
             <button data-tab="plan">${ic('route')}换乘</button>
           </nav>
@@ -61,10 +65,11 @@
         </aside>
       </div>
       <div class="a-meta"><div class="a-legend"></div>
-      <details class="a-note"><summary>导览示意 · 制图说明</summary><p>虹滨市的地形、街道、建筑与街边设施按设定补绘。放大到 2.8 倍可见街区设施，4.2 倍可见全部 140 处标注。街区设施的最近站按图面直线距离估算。</p><p>1 至 19 号线运营，虚线表示规划中的 20 号线。原设点名的 ${original} 站标为「原设站名」。其余 ${names.length-original} 站及部分站间走向与换乘关系为导览补绘。地铁图为方便阅读调整了站距与方位。</p><p>拖动平移，双击或双指缩放。鼠标移到图上，按住 Ctrl 或 ⌘ 滚轮缩放。下载的 SVG 保留整幅地图、当前图层及选线。</p></details></div>
+      <details class="a-note"><summary>导览示意 · 制图说明</summary><p>虹滨市的地形、街道、建筑与街边设施按设定补绘。放大到 2.8 倍可见街区设施，4.2 倍可见全部 ${facilities.length} 处标注。街区设施的最近站按图面直线距离估算。人物地图里的头像代表故事地点。“导览取景”按角色爱好与经历选取，住处只标到街区或车站。</p><p>1 至 19 号线运营，虚线表示规划中的 20 号线。原设点名的 ${original} 站标为「原设站名」。其余 ${names.length-original} 站及部分站间走向与换乘关系为导览补绘。地铁图为方便阅读调整了站距与方位。</p><p>拖动平移，双击或双指缩放。鼠标移到图上，按住 Ctrl 或 ⌘ 滚轮缩放。下载的 SVG 保留整幅地图、当前图层及选线。</p></details></div>
       <div class="a-towns" hidden><p class="sub">从虹滨出发，搭一两个小时的火车就能抵达。</p>${townList()}</div>
       <div class="a-toast" role="status"></div>`
     const canvas=$('.a-canvas'), svg=$('.plate'), content=$('.a-panel'), ink=$('.ink')
+    const storyInk=$('.cast-ink')
     const cam={x:W/2,y:H/2,z:1}
     let view='city', layer=false, labels=true, tab='explore', place=null, stop='', line=0, trip=null
     let from='', to='', picking='', showAll=false, showFacilities=false, toastTimer, detailLevel=-1
@@ -82,13 +87,21 @@
       const geo=view==='city'
       const small=canvas.clientWidth>0&&canvas.clientWidth<565&&cam.z<1.6
       svg.querySelector('image').style.display=geo?'':'none'
-      ink.innerHTML=geo?
+      if(tab==='cast'){
+        const reserve=(member?.visits||cast.overview).map(({point:{x,y}})=>{
+          const radius=(canvas.clientWidth<560?35:50)/(scale()*cam.z)
+          return [x,y,radius,radius*1.25]
+        })
+        const context=cam.z>=2.8?art.places(landmarks,cam.z,labels,null,false,reserve):''
+        ink.innerHTML=art.base(cam.z,labels,false,small)+'<g opacity=".78">'+context+'</g>'
+      }else ink.innerHTML=geo?
         art.base(cam.z,labels,layer,small)+(layer?art.tracks(line,trip,highlighted(),cam.z,labels):art.places(landmarks,cam.z,labels,place,small))
         :diagram(rail,line,trip,highlighted())
       pressed('[data-do=rail]',layer)
       pressed('[data-do=labels]',labels)
       $('.rail-key').hidden=geo&&!layer
-      $('.a-legend').innerHTML=!geo?
+      $('.a-legend').innerHTML=tab==='cast'?
+        '<span>人物足迹</span><span>点选图中标记，展开故事</span>':!geo?
         '<span>19 条运营线</span><span>45 座换乘站</span><span>20 号线规划中</span>':
         '<span class="forest-key">山林与公园</span><span class="street-key">干道</span><span class="train-key">铁路</span><span class="ferry-key">航线</span>'
     }
@@ -105,6 +118,9 @@
       svg.setAttribute('viewBox',[cam.x-W/2/cam.z,cam.y-H/2/cam.z,W/cam.z,H/cam.z].join(' '))
       const tier=[1.6,1.65,1.75,2,2.6,2.8,3,4.2,6].filter(n=>cam.z>=n).length
       if(repaint||tier!==detailLevel&&view==='city')redraw()
+      if(tab==='cast'&&view==='city'&&canvas.clientWidth){
+        storyInk.innerHTML=cast.paint(member,visit,cam,scale(),canvas.clientWidth,canvas.clientHeight,labels)
+      }else if(storyInk.firstChild)storyInk.replaceChildren()
       detailLevel=tier
       const pct=Math.round(cam.z*100)+'%'
       if($('output').textContent!==pct)$('output').textContent=pct
@@ -129,7 +145,8 @@
     }
     function focus(){
       if(view==='towns')return
-      if(trip)fit(trip.legs.flatMap(l=>l.stops))
+      if(tab==='cast')frame(...cast.bounds(member,visit,canvas.clientWidth,canvas.clientHeight))
+      else if(trip)fit(trip.legs.flatMap(l=>l.stops))
       else if(stop)frame(...point(stop),canvas.clientWidth<560?4:2.25)
       else if(line)fit(lines[line-1].stops)
       else if(place!==null){
@@ -142,7 +159,8 @@
     function saveHash(){
       let h='#'+view
       if(view!=='towns'){
-        if(trip)h+='/trip/'+encodeURIComponent(from)+'/'+encodeURIComponent(to)
+        if(tab==='cast')h=window.NijiCast.url(member,visit)
+        else if(trip)h+='/trip/'+encodeURIComponent(from)+'/'+encodeURIComponent(to)
         else if(stop)h+='/station/'+encodeURIComponent(stop)
         else if(line)h+='/line/'+line
         else if(place!==null)h=placeHash(places[place])
@@ -153,7 +171,7 @@
       notify(h)
     }
     function clearSelection(){
-      stop='';place=null;line=0;trip=null;picking=''
+      stop='';place=null;line=0;trip=null;picking='';member=null;visit=-1
     }
     function render(reset=true,write=true){
       panel.dataset.view=view
@@ -172,6 +190,7 @@
       if(next==='towns'){clearSelection();tab='explore';layer=false}
       if(next==='metro'){
         if(place!==null){stop=places[place].stop;place=null}
+        if(tab==='cast')leaveCast()
         if(tab==='explore')tab='lines'
         layer=true
       }
@@ -180,6 +199,17 @@
         if(!layer)tab='explore'
       }
       view=next;render()
+    }
+    function leaveCast(){
+      const related=member?.visits[visit]?.point
+      clearSelection();tab='lines'
+      if(related)stop=related.stop
+    }
+    function selectCast(id,index){
+      clearSelection();view='city';layer=false;tab='cast';labels=true
+      member=cast.find(id)||null
+      if(member?.visits[index])visit=Number(index)
+      render()
     }
     function selectPlace(id){
       clearSelection();view='city';layer=false;place=id;tab='explore'
@@ -210,7 +240,7 @@
     }
     function tabSelect(type){
       clearSelection();tab=type
-      if(tab==='explore'){view='city';layer=false}
+      if(tab==='explore'||tab==='cast'){view='city';layer=false;labels=true}
       else layer=true
       if(tab==='plan'&&from&&to&&from!==to)trip=rail.plan(from,to)
       render()
@@ -240,12 +270,13 @@
         return `<div class="list-pick"><button data-do="show-lines" aria-pressed="${!showAll}">全部线路</button><button data-do="show-stops" aria-pressed="${showAll}">车站索引</button></div>`+
           (showAll?[...names].sort((a,b)=>a.localeCompare(b,'zh-Hans-CN')).map(n=>stationRow(n)).join(''):lines.map(lineRow).join(''))
       }
+      const byPerson=cast.entries.filter(p=>(p.name+p.kana+p.romaji+p.house+p.magic).toLowerCase().includes(term.toLowerCase()))
       const byPlace=landmarks.filter(p=>(p.name+p.type).includes(term))
       const byPoi=facilities.filter(p=>(p.name+p.type).includes(term))
       const byStop=names.filter(name=>name.includes(term))
       const byLine=lines.filter(l=>num?+num[1]===l.id:l.stops.some(n=>n.includes(term))||world.lines[l.id-1].join('').includes(term))
       const group=(arr,label,fn)=>arr.length?'<p class="group-name">'+label+'</p>'+arr.map(fn).join(''):''
-      return group(byPlace,'地点',placeRow)+group(byStop,'车站',n=>stationRow(n))+group(byPoi,'街区设施',placeRow)+group(byLine,'线路',lineRow)||'<p class="a-caption">没有匹配的地点或线路。试试「春日桥」或「4 号线」。</p>'
+      return group(byPerson,'人物',cast.row)+group(byPlace,'地点',placeRow)+group(byStop,'车站',n=>stationRow(n))+group(byPoi,'街区设施',placeRow)+group(byLine,'线路',lineRow)||'<p class="a-caption">没有匹配的地点或线路。试试「春日桥」或「4 号线」。</p>'
     }
     function back(t){return `<button data-do="back" class="a-back">${ic('left')}${t}</button>`}
     function placePane(p){
@@ -254,12 +285,12 @@
       const station=`<button class="near" data-station="${p.stop}">${ic('metro')}${p.facility?'图上最近站':'关联站'} · ${p.stop} ${ic('right')}</button>
         <div class="change-lines">${stations[p.stop].lines.map(linked).join('')}</div>${stopActions(p.stop)}`
       const around='<p class="group-name">附近街区</p>'+nearby.map(placeRow).join('')
-      if(p.facility)return `${back('全部地点')}<div class="a-copy"><div class="a-name">${window.NijiPOI.mini(p.key,48)}<div><small>${p.type} · 导览补绘</small><h3>${p.name}</h3></div></div>${station}${around}</div>`
-      const relation={1:['#people','认识四位学生'],2:['#person/amazora','结城雨空的档案'],3:['#read/transport','车站与列车'],4:['#read/past','回望旧灯塔'],9:['#person/amazora','雨空的初中时光'],10:['#read/past','广场的来历'],11:['#read/wall','国境之外'],15:['#read/past','旧馆事故']}
+      if(p.facility)return `${back('全部地点')}<div class="a-copy"><div class="a-name">${window.NijiPOI.mini(p.key,48)}<div><small>${p.type} · 导览补绘</small><h3>${p.name}</h3></div></div>${cast.related(p)}${station}${around}</div>`
+      const relation={1:['#city/cast','打开人物地图'],2:['#person/amazora','结城雨空的档案'],3:['#read/transport','车站与列车'],4:['#read/past','回望旧灯塔'],9:['#person/amazora','雨空的初中时光'],10:['#read/past','广场的来历'],11:['#read/wall','国境之外'],15:['#read/past','旧馆事故']}
       const [href,link]=relation[p.id]||['#read/towns','周围城市群']
       return `${back('全部地点')}<div class="a-copy"><div class="a-name">${art.mini(p.key,48)}<div><small>${p.type}</small><h3>${p.name}</h3></div></div><p>${p.text}</p>
         <a href="${href}">${link} ${ic('link')}</a>
-        ${station}
+        ${cast.related(p)}${station}
         <div class="a-prev"><button data-place="${(p.id+landmarks.length-1)%landmarks.length}">上个地点</button><button data-place="${(p.id+1)%landmarks.length}">下个地点</button></div>${around}</div>`
     }
     function linePane(l){
@@ -272,7 +303,7 @@
     function stopPane(n){
       const st=stations[n], close=places.filter(p=>p.stop===n)
       return `${back('车站与线路')}<div class="a-copy"><small>${st.added?'导览补绘站':'原设站名'} · ${running.includes(n)?(st.interchange?'换乘站':'普通站'):'规划站'}</small>
-        <h3>${n}</h3><div class="change-lines">${st.lines.map(linked).join('')}</div>${stopActions(n)}
+        <h3>${n}</h3><div class="change-lines">${st.lines.map(linked).join('')}</div>${stopActions(n)}${cast.related(n)}
         ${close.length?`<p class="group-name">在附近</p>${close.map(placeRow).join('')}`:''}
         <p class="group-name">相邻车站</p>${st.lines.map(id=>{
           const a=lines[id-1].stops, i=a.indexOf(n), loop=a[0]===a.at(-1)
@@ -293,12 +324,13 @@
     }
     function sidebar(){
       for(const b of panel.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(tab===b.dataset.tab))
-      if(tab==='plan')content.innerHTML=planner()
+      if(tab==='cast')content.innerHTML=cast.sidebar(member,visit)
+      else if(tab==='plan')content.innerHTML=planner()
       else if(place!==null)content.innerHTML=placePane(places[place])
       else if(line)content.innerHTML=linePane(lines[line-1])
       else if(stop)content.innerHTML=stopPane(stop)
       else {
-        content.innerHTML=`<label class="a-find">${ic('search')}<input id="lineQuery" type="search" autocomplete="off" placeholder="搜索地点、车站或线路" aria-label="搜索地点、车站或线路"></label><div id="railList">${searchList('')}</div>`
+        content.innerHTML=`<label class="a-find">${ic('search')}<input id="lineQuery" type="search" autocomplete="off" placeholder="搜索人物、地点、车站或线路" aria-label="搜索人物、地点、车站或线路"></label><div id="railList">${searchList('')}</div>`
         $('#lineQuery').oninput=e=>{$('#railList').innerHTML=searchList(e.target.value.replaceAll(' ',''))}
         $('#lineQuery').onkeydown=e=>{
           if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#railList button')?.click()}
@@ -309,18 +341,23 @@
     async function download(){
       const save=$('[data-do=save]')
       save.disabled=true
+      const snapshot={view,layer,labels,line,trip,stop:highlighted(),place,member,visit,tab}
       try{
+        const {view,layer,labels,line,trip,stop,place,member,visit,tab}=snapshot
         let picture
-        if(view==='metro')picture=diagram(rail,line,trip,highlighted())
+        if(view==='metro')picture=diagram(rail,line,trip,stop)
         else{
           const res=await fetch(url)
           if(!res.ok)throw Error('No map')
           const base=await res.text()
           const z=4.2
-          picture=base.slice(base.indexOf('>')+1,base.lastIndexOf('</svg>'))+art.base(z,labels,layer)+
-            (layer?art.tracks(line,trip,highlighted(),z,labels):art.places(landmarks,z,labels,place))+art.legend(layer)
+          picture=base.slice(base.indexOf('>')+1,base.lastIndexOf('</svg>'))+art.base(z,labels,layer)
+          if(tab==='cast'){
+            picture+=await cast.exported(member,visit,labels)
+            picture+=`<g fill="#184e62"><text x="210" y="927" font-size="24" font-weight="600">${member?member.name+'的足迹':'她们的虹滨'}</text><text x="210" y="955" font-size="14">人物地图 · 部分地点为导览取景</text></g>`
+          }else picture+=(layer?art.tracks(line,trip,stop,z,labels):art.places(landmarks,z,labels,place))+art.legend(layer)
         }
-        const title='虹滨市'+(view==='metro'?'地铁线路图':layer?'地铁交通叠图':'全市地图')
+        const title='虹滨市'+(tab==='cast'?'人物地图'+(member?' · '+member.name:''):view==='metro'?'地铁线路图':layer?'地铁交通叠图':'全市地图')
         const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="4800" height="3060" viewBox="0 0 1600 1020" font-family="Noto Sans SC,Microsoft YaHei,sans-serif" stroke-linejoin="round" stroke-linecap="round"><title>${title}</title><desc>城市导览示意。原设未明确的道路、车站与换乘为补绘，20 号线未开通。</desc>${picture}</svg>`
         if(new DOMParser().parseFromString(doc,'image/svg+xml').querySelector('parsererror'))throw Error('Invalid map')
         const link=document.createElement('a')
@@ -349,10 +386,11 @@
       rail:()=>{
         layer=!layer
         if(!layer){clearSelection();tab='explore'}
+        else if(tab==='cast'){leaveCast();render();return}
         else {tab='lines';if(place!==null){stop=places[place].stop;place=null}}
         render(false)
       },
-      labels:()=>{labels=!labels;redraw()},
+      labels:()=>{labels=!labels;camera(true)},
       back:()=>tabSelect(tab),
       'clear-trip':()=>{from='';to='';tabSelect('plan')},
       'pick-from':()=>{picking='from';trip=null;render(false)},
@@ -363,15 +401,28 @@
       sights:()=>{showFacilities=false;sidebar()},
       nearby:()=>{showFacilities=true;sidebar()}
     }
+    function hoverCast(e){
+      if(tab!=='cast'||e.pointerType==='touch')return
+      const node=e.target.closest('.cast-pin,.cast-row,.cast-stops button')
+      if(!node||node.contains(e.relatedTarget))return
+      for(const other of panel.querySelectorAll('.cast-pin,.cast-row,.cast-stops button')){
+        if(other.dataset.cast===node.dataset.cast&&other.dataset.visit===node.dataset.visit){
+          other.classList.toggle('is-lit',e.type==='pointerover'||e.type==='focusin')
+        }
+      }
+    }
+    for(const type of ['pointerover','pointerout','focusin','focusout'])panel.addEventListener(type,hoverCast)
     panel.addEventListener('change',e=>{
       if(e.target.dataset.field)chooseEnd(e.target.dataset.field,e.target.value)
     })
     panel.addEventListener('click',e=>{
-      const el=e.target.closest('[data-line],[data-place],[data-station],button,a')
+      const el=e.target.closest('[data-cast],[data-line],[data-place],[data-station],button,a')
       if(!el)return
       if(el.tagName==='A'){expand(false);return}
       const d=el.dataset
-      if(d.do)actions[d.do]?.()
+      if(d.cast!==undefined)selectCast(d.cast,d.visit)
+      else if(d.campus){from=d.campus;chooseEnd('to','虹滨高中')}
+      else if(d.do)actions[d.do]?.()
       else if(d.tab)tabSelect(d.tab)
       else if(d.view)changeView(d.view)
       else if(d.place!==undefined)selectPlace(+d.place)
@@ -429,7 +480,7 @@
       e.preventDefault()
       magnify(Math.exp(-limited(e.deltaY*(e.deltaMode===1?16:1),-160,160)*.0026),...offset(e.clientX,e.clientY))
     },{passive:false})
-    canvas.addEventListener('dblclick',e=>{if(!e.target.closest('[data-station],[data-line],[data-place]'))magnify(1.65,...offset(e.clientX,e.clientY))})
+    canvas.addEventListener('dblclick',e=>{if(!e.target.closest('[data-station],[data-line],[data-place],[data-cast]'))magnify(1.65,...offset(e.clientX,e.clientY))})
     canvas.addEventListener('keydown',e=>{
       const key=e.key
       if(['+','=','-','0'].includes(key)){
@@ -452,7 +503,11 @@
       view=type==='metro'||type==='towns'?type:'city'
       clearSelection();layer=view==='metro';tab=layer?'lines':'explore'
       $('.a-frame').hidden=view==='towns'
-      if(kind==='line'&&lines[Number(a)-1]){
+      if(kind==='cast'){
+        view='city';layer=false;tab='cast';labels=true
+        member=cast.find(a)||null
+        if(member?.visits[Number(b)-1])visit=Number(b)-1
+      }else if(kind==='line'&&lines[Number(a)-1]){
         layer=true;tab='lines';line=Number(a)
       }else if(kind==='place'&&landmarks.some(p=>p.name===a)){
         view='city';layer=false;place=landmarks.find(p=>p.name===a).id;tab='explore'
@@ -474,6 +529,8 @@
       else location.hash=hash
     }
     function index(add){
+      add('人物地图','城市漫游','八位学生的校园、常去地点和回忆',()=>go('#city/cast'))
+      for(const p of cast.entries)for(const v of p.visits)add(p.name+' · '+v.place,'人物足迹',v.title+' '+v.text,()=>go(window.NijiCast.url(p,v.i)))
       for(const p of landmarks)add(p.name,'全市地图',p.type+' '+p.text,()=>go(placeHash(p)))
       for(const n of names)add(n,'地铁站',stations[n].lines.map(id=>id+'号线').join(' · '),()=>go('#metro/station/'+encodeURIComponent(n)))
       for(const p of facilities)add(p.name,'街区设施',p.type+' · '+p.stop,()=>go(placeHash(p)))

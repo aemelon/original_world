@@ -84,10 +84,11 @@
   }
   // Extra marker density at street scale. Prioritize the nine original sites.
   const wideMenu=[9,10,11,13,18]
-  function places(list,zoom,names,current,small=false){
+  function places(list,zoom,names,current,small=false,keepFree=[]){
     const k=small?1.28:zoom<1.6?1:zoom<2.8?.78:zoom<4.2?.61:zoom<6?.44:.32
-    const show=p=>p.id===current||p.id<9||(!small&&wideMenu.includes(p.id))||zoom>=1.6
-    const blocked=[...landNames,...terrain].map(([x,y,t])=>[x,y,t.length*10,12])
+    const show=p=>(p.id===current||p.id<9||(!small&&wideMenu.includes(p.id))||zoom>=1.6)&&
+      !keepFree.some(([x,y,w,h])=>Math.abs(x-p.x)<w+34*k&&Math.abs(y-p.y)<h+45*k)
+    const blocked=[...landNames,...terrain].map(([x,y,t])=>[x,y,t.length*10,12]).concat(keepFree)
     const dest=list.filter(show).sort((a,b)=>Number(a.id===current)-Number(b.id===current)).map(p=>{
       const active=p.id===current, big=p.id<9
       const w=(big?61:50)*k, s=(small?30:big?23:20)*k

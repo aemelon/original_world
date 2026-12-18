@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const world = require('../site/world.json')
 
 global.window = {}
-for (const file of ['transit', 'symbols', 'poi', 'geography', 'diagram']) {
+for (const file of ['transit', 'symbols', 'poi', 'geography', 'diagram', 'cast']) {
   require('../site/atlas/' + file + '.js')
 }
 const {NijiRail: rail, NijiGeography: geo, NijiDiagram: diagram, NijiSymbols: symbols} = window
@@ -112,9 +112,9 @@ function checkGeometry() {
     places.map(p => p.id), 'Missing place marker')
   const serving = names.filter(n => stations[n].lines.some(id => id !== 20))
   const facilities = window.NijiPOI.index(places.length, serving, stations)
-  assert.equal(facilities.length, 140)
+  assert.equal(facilities.length, 143)
   for (const p of facilities) assert(p.name && p.type && serving.includes(p.stop))
-  for (const [zoom, total] of [[2.8,72],[4.2,140],[6,140]]) {
+  for (const [zoom, total] of [[2.8,72],[4.2,143],[6,143]]) {
     const layer = geo.places(places, zoom, true, null)
     const ids = [...layer.matchAll(/data-place="(\d+)"/g)].map(m => +m[1])
     assert.deepEqual(ids.sort((a,b) => a-b), places.concat(facilities.slice(0,total)).map(p => p.id), 'Missing facility at zoom ' + zoom)
@@ -203,6 +203,40 @@ function checkRouting() {
   console.log('Routing OK: ' + names.length**2 + ' ordered origin/destination pairs')
 }
 
+function checkCast() {
+  const people = require('../site/people.json')
+  const serving = names.filter(n => stations[n].lines.some(id => id !== 20))
+  const facilities = window.NijiPOI.index(places.length, serving, stations)
+  const cast = window.NijiCast.create(people, places.concat(facilities))
+  assert.equal(new Set(people.map(p => p.id)).size, 8)
+  assert.equal(cast.find('asagao').level, null)
+  const visits = cast.entries.flatMap(p => p.visits)
+  assert.equal(visits.length, 30)
+  for (const p of cast.entries) {
+    assert(p.visits.length && p.chapters.length && p.ties.length)
+    assert.equal(new Set(p.visits.map(v => v.point.id)).size, p.visits.length)
+    for (const v of p.visits) {
+      assert(v.title && v.text && v.point.name === v.place)
+      assert.equal(Boolean(v.sample), v.kind === '取景')
+      assert(serving.includes(v.point.stop))
+      if (v.place === '琴房') assert.equal(v.point.stop, '虹滨高中')
+      assert(cast.related(v.point).includes('data-cast="' + p.id + '"'))
+      assert(cast.sidebar(p, v.i).includes(v.title))
+    }
+    assert.doesNotMatch(window.NijiCast.profile(p), /undefined|NaN|null/)
+  }
+  assert.deepEqual(visits.filter(v => v.kind === '住处附近').map(v => [v.p.id, v.point.stop]),
+    [['amazora','春日桥'], ['rina','千石路']])
+  for (const member of [null, ...cast.entries]) {
+    const count = member ? member.visits.length : people.length
+    const svg = cast.paint(member, -1, {x:800,y:510,z:1}, 1, 1600, 1020, true)
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/)
+    assert.equal([...svg.matchAll(/class="cast-pin"/g)].length, count)
+  }
+  console.log('Cast OK: 8 profiles with ' + visits.length + ' mapped stories')
+}
+
 checkNetwork()
 checkGeometry()
+checkCast()
 checkRouting()

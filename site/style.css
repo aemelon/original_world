@@ -1,4 +1,4 @@
-@font-face{font-family:Harbor;src:url(assets/serif.woff2) format("woff2");font-weight:450 660;font-display:swap}
+@font-face{font-family:Harbor;src:url(assets/serif.woff2?v=cast2) format("woff2");font-weight:450 660;font-display:swap}
 :root{--blue:#1066a1;--ink:#163656;--muted:#536d85;--pale:#eff8fc;--line:#d6e4ed;--serif:Georgia,Harbor,"Songti SC","Noto Serif SC",serif;--pad:5.2vw;--header:90px;scroll-behavior:smooth;scroll-padding-top:var(--header)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:#fcfeff;font:16px/1.8 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}

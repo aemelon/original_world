@@ -146,11 +146,15 @@
     [884,707,'dock','西货运码头','e'],
     [908,635,'bank','港湾支行','e'],
     [1093,651,'cafe','海运茶室','w'],
-    [1165,605,'food','港区食堂','e']
+    [1165,605,'food','港区食堂','e'],
+    [786,445,'bus','千石路口东','s'],
+    [338,218,'school','青岚丘初中部','e'],
+    [1087,211,'school','若叶台初中部','e']
   ]
 
   // Pictograms on a 20-unit roundel. Align thin white lines at street scale.
   const icons = {
+    school: ['#3376a4', 'M3 8L10 4L17 8L10 12ZM6 10V14Q10 17 14 14V10M17 8V13'],
     trail: ['#397f59', 'M3 15L8 5L13 15ZM11 10L14 7L17 15H13M7 9L9 10L10 9'],
     park: ['#408744', 'M10 16V12M7 12C4 12 3 8 6 7C6 2 13 2 14 7C17 8 16 12 13 12ZM6 16H14'],
     walk: ['#387f65', 'M11 4H12.3M6 10L7 8L11 7L10 11L13 13L14 16M10 11L6 16M11 7L13 10H16'],
@@ -177,7 +181,7 @@
   }
 
   const kinds={
-    trail:'登山',park:'公园',walk:'散步',camera:'观景',spa:'温泉',lake:'湖畔',
+    school:'学校',trail:'登山',park:'公园',walk:'散步',camera:'观景',spa:'温泉',lake:'湖畔',
     shop:'购物',clinic:'医疗',bus:'公交',bank:'银行',sport:'运动',cafe:'咖啡与茶',
     book:'书店与阅读',food:'餐饮',music:'音乐与演出',post:'邮局',hotel:'住宿',
     game:'游戏',hall:'公共建筑',market:'商店街与市场',plane:'航空',dock:'码头',exit:'出入口'
